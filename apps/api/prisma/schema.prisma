@@ -1,0 +1,254 @@
+// The Rust-free client engine is used with the pg driver adapter, so runtime images need no engine binaries.
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider   = "prisma-client-js"
+  engineType = "client"
+}
+
+model Role {
+  id        String   @id // ADMIN | SUPERVISOR | AGENT
+  label     String
+  users     User[]
+  createdAt DateTime @default(now()) @map("created_at")
+  @@map("roles")
+}
+
+model User {
+  id           String   @id @default(uuid()) @db.Uuid
+  email        String   @unique
+  name         String
+  passwordHash String   @map("password_hash")
+  roleId       String   @map("role_id")
+  role         Role     @relation(fields: [roleId], references: [id])
+  active       Boolean  @default(true)
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @default(now()) @updatedAt @map("updated_at")
+  conversations Conversation[]
+  assignments   AgentAssignment[]
+  @@map("users")
+}
+
+model Brand {
+  id             String     @id @default(uuid()) @db.Uuid
+  name           String     @unique
+  tone           String     @default("friendly") // friendly | formal
+  allowedActions String[]   @map("allowed_actions")
+  languages      String[]
+  shipments      Shipment[]
+  createdAt      DateTime   @default(now()) @map("created_at")
+  updatedAt      DateTime   @default(now()) @updatedAt @map("updated_at")
+  @@map("brands")
+}
+
+model Shipment {
+  id                String   @id @default(uuid()) @db.Uuid
+  tenantRef         String   @map("tenant_ref") // hash of the TMS key: each key is its own data universe
+  awb               String
+  brandId           String   @map("brand_id") @db.Uuid
+  brand             Brand    @relation(fields: [brandId], references: [id])
+  paymentMode       String   @map("payment_mode")
+  codAmount         Int      @default(0) @map("cod_amount")
+  customerName      String   @map("customer_name")
+  phoneMasked       String   @map("phone_masked")
+  phoneHash         String   @map("phone_hash")
+  addressEnc        String   @map("address_enc")
+  city              String
+  pincode           String
+  preferredLanguage String?  @map("preferred_language")
+  items             Json
+  tmsStatus         String?  @map("tms_status")
+  createdAt         DateTime @default(now()) @map("created_at")
+  updatedAt         DateTime @default(now()) @updatedAt @map("updated_at")
+  ndrEvents     NdrEvent[]
+  conversations Conversation[]
+  actions       ShipmentAction[]
+  timeline      TimelineEvent[]
+  @@unique([tenantRef, awb])
+  @@map("shipments")
+}
+
+model NdrEvent {
+  id            String   @id @default(uuid()) @db.Uuid
+  tenantRef     String   @map("tenant_ref")
+  ndrId         String   @map("ndr_id")
+  shipmentId    String   @map("shipment_id") @db.Uuid
+  shipment      Shipment @relation(fields: [shipmentId], references: [id])
+  reasonCode    String   @map("reason_code")
+  courierRemark String   @default("") @map("courier_remark")
+  attemptNo     Int      @default(1) @map("attempt_no")
+  attemptedAt   DateTime @map("attempted_at")
+  status        String   @default("open") // open | closed
+  source        String   @default("live") // live | test | eval
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @default(now()) @updatedAt @map("updated_at")
+  conversations Conversation[]
+  actions       ShipmentAction[]
+  @@unique([tenantRef, ndrId])
+  @@index([status, attemptedAt])
+  @@index([reasonCode])
+  @@map("ndr_events")
+}
+
+model Conversation {
+  id             String    @id @default(uuid()) @db.Uuid
+  publicToken    String    @unique @map("public_token")
+  shipmentId     String    @map("shipment_id") @db.Uuid
+  shipment       Shipment  @relation(fields: [shipmentId], references: [id])
+  ndrEventId     String    @map("ndr_event_id") @db.Uuid
+  ndrEvent       NdrEvent  @relation(fields: [ndrEventId], references: [id])
+  source         String    @default("live") // live | test | eval
+  status         String    @default("AI_ACTIVE") // AI_ACTIVE | NEEDS_HUMAN | HUMAN | RESOLVED | CLOSED | OPTED_OUT
+  language       String    @default("en")
+  state          Json      @default("{}")
+  tmsKeyEnc      String?   @map("tms_key_enc")
+  assignedToId   String?   @map("assigned_to_id") @db.Uuid
+  assignedTo     User?     @relation(fields: [assignedToId], references: [id])
+  outcome        String?
+  closeReason    String?   @map("close_reason")
+  unread         Int       @default(0)
+  remindersSent  Int       @default(0) @map("reminders_sent")
+  contactedAt    DateTime? @map("contacted_at")
+  firstReplyAt   DateTime? @map("first_reply_at")
+  lastMessageAt  DateTime  @default(now()) @map("last_message_at")
+  resolvedAt     DateTime? @map("resolved_at")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @default(now()) @updatedAt @map("updated_at")
+  messages    Message[]
+  actions     ShipmentAction[]
+  assignments AgentAssignment[]
+  llmCalls    LlmCall[]
+  @@index([status, lastMessageAt])
+  @@index([ndrEventId])
+  @@map("conversations")
+}
+
+model Message {
+  id             BigInt       @id @default(autoincrement())
+  conversationId String       @map("conversation_id") @db.Uuid
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  author         String // customer | ai | agent
+  kind           String       @default("message") // message | reminder
+  text           String
+  userId         String?      @map("user_id") @db.Uuid
+  createdAt      DateTime     @default(now()) @map("created_at")
+  @@index([conversationId, id])
+  @@map("messages")
+}
+
+model ShipmentAction {
+  id             String        @id @default(uuid()) @db.Uuid
+  shipmentId     String        @map("shipment_id") @db.Uuid
+  shipment       Shipment      @relation(fields: [shipmentId], references: [id])
+  ndrEventId     String        @map("ndr_event_id") @db.Uuid
+  ndrEvent       NdrEvent      @relation(fields: [ndrEventId], references: [id])
+  conversationId String?       @map("conversation_id") @db.Uuid
+  conversation   Conversation? @relation(fields: [conversationId], references: [id])
+  type           String // reattempt | address | prepaid | rto | opt_out
+  payload        Json
+  idempotencyKey String        @unique @map("idempotency_key")
+  status         String        @default("PENDING") // PENDING | SUCCEEDED | REJECTED | UNCERTAIN
+  verified       Boolean       @default(false)
+  recovered      Boolean       @default(false) // response was lost, success established by retry or read-back
+  attempts       Int           @default(0)
+  error          String?
+  requestedBy    String        @default("ai") @map("requested_by")
+  createdAt      DateTime      @default(now()) @map("created_at")
+  updatedAt      DateTime      @default(now()) @updatedAt @map("updated_at")
+  @@index([shipmentId])
+  @@index([status])
+  @@map("shipment_actions")
+}
+
+model TimelineEvent {
+  id             BigInt   @id @default(autoincrement())
+  shipmentId     String   @map("shipment_id") @db.Uuid
+  shipment       Shipment @relation(fields: [shipmentId], references: [id])
+  conversationId String?  @map("conversation_id") @db.Uuid
+  type           String
+  actor          String   @default("system")
+  detail         Json     @default("{}")
+  createdAt      DateTime @default(now()) @map("created_at")
+  @@index([shipmentId, id])
+  @@map("shipment_timeline")
+}
+
+model AgentAssignment {
+  id             String       @id @default(uuid()) @db.Uuid
+  conversationId String       @map("conversation_id") @db.Uuid
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  userId         String       @map("user_id") @db.Uuid
+  user           User         @relation(fields: [userId], references: [id])
+  assignedAt     DateTime     @default(now()) @map("assigned_at")
+  releasedAt     DateTime?    @map("released_at")
+  @@index([conversationId])
+  @@map("agent_assignments")
+}
+
+model OptOut {
+  id         String   @id @default(uuid()) @db.Uuid
+  tenantRef  String   @map("tenant_ref")
+  scopeKey   String   @map("scope_key") // phone hash (live) or awb (eval)
+  shipmentId String   @map("shipment_id") @db.Uuid
+  createdAt  DateTime @default(now()) @map("created_at")
+  @@unique([tenantRef, scopeKey])
+  @@map("opt_outs")
+}
+
+model ApiLog {
+  id             BigInt   @id @default(autoincrement())
+  tenantRef      String   @map("tenant_ref")
+  method         String
+  path           String
+  status         Int?
+  attempt        Int      @default(1)
+  durationMs     Int      @map("duration_ms")
+  error          String?
+  idempotencyKey String?  @map("idempotency_key")
+  createdAt      DateTime @default(now()) @map("created_at")
+  @@index([createdAt])
+  @@map("api_logs")
+}
+
+model LlmCall {
+  id               BigInt       @id @default(autoincrement())
+  conversationId   String       @map("conversation_id") @db.Uuid
+  conversation     Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  model            String
+  promptTokens     Int          @map("prompt_tokens")
+  completionTokens Int          @map("completion_tokens")
+  costInr          Float        @map("cost_inr")
+  ok               Boolean
+  createdAt        DateTime     @default(now()) @map("created_at")
+  @@map("llm_calls")
+}
+
+model EvaluationResult {
+  id        String   @id @default(uuid()) @db.Uuid
+  dataset   String
+  summary   Json
+  failures  Json
+  createdAt DateTime @default(now()) @map("created_at")
+  @@map("evaluation_results")
+}
+
+model Setting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
+  @@map("settings")
+}
+
+model AuditLog {
+  id        BigInt   @id @default(autoincrement())
+  userId    String?  @map("user_id") @db.Uuid
+  action    String
+  target    String   @default("")
+  detail    Json     @default("{}")
+  createdAt DateTime @default(now()) @map("created_at")
+  @@index([createdAt])
+  @@map("audit_logs")
+}

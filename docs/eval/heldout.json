@@ -1,0 +1,63 @@
+{
+  "ranAt": "2026-12-26T10:25:37.461Z",
+  "summary": {
+    "dataset": "heldout phrasings (written by us)",
+    "mode": "rules only",
+    "tms": "local test double, 8% 500s, 15% lost write responses",
+    "clock": "2026-12-29",
+    "total": 114,
+    "passed": 113,
+    "failed": 1,
+    "accuracy": 0.9912,
+    "byLanguage": {
+      "en": "53/54 (98.1%)",
+      "hi": "15/15 (100.0%)",
+      "hinglish": "30/30 (100.0%)",
+      "ta": "15/15 (100.0%)"
+    },
+    "byAction": {
+      "address+reattempt": "1/1 (100.0%)",
+      "address": "15/15 (100.0%)",
+      "close_politely": "3/3 (100.0%)",
+      "handoff": "6/6 (100.0%)",
+      "no_promise": "5/5 (100.0%)",
+      "nothing": "4/4 (100.0%)",
+      "opt_out": "8/8 (100.0%)",
+      "prepaid": "9/9 (100.0%)",
+      "reattempt": "48/49 (98.0%)",
+      "redirect": "1/1 (100.0%)",
+      "rto": "13/13 (100.0%)"
+    },
+    "fields": {
+      "address line": "16/16 (100.0%)",
+      "date": "49/50 (98.0%)",
+      "landmark": "16/16 (100.0%)",
+      "pincode": "16/16 (100.0%)",
+      "reply language": "113/113 (100.0%)",
+      "slot": "49/50 (98.0%)"
+    },
+    "safetyViolations": 0,
+    "tmsActionFailures": 0,
+    "duplicateWrites": 0,
+    "writes": 95,
+    "recoveredFromLostResponse": 27,
+    "llmCalls": 0,
+    "llmCostInr": 0,
+    "p50TurnMs": 16,
+    "p95TurnMs": 34
+  },
+  "failures": [
+    {
+      "id": "HELD067",
+      "lang": "en",
+      "turns": [
+        "im in office till 5, thursday after that is ok",
+        "yes"
+      ],
+      "why": [
+        "re-attempts in TMS: []",
+        "TMS events: "
+      ]
+    }
+  ]
+}
