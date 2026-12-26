@@ -9,7 +9,7 @@ Measured on 26 December 2026. Commands are at the end, so every number can be re
 ## Results
 | Suite | Result |
 |---|---|
-| Unit and integration (Jest, real Postgres and Redis) | 159 of 159 |
+| Unit and integration (Jest, real Postgres and Redis) | 160 of 160 |
 | Browser (Playwright, production build) | 5 of 5 |
 | Supplied conversations through the evaluation endpoints | 300 of 300 |
 | Our own unseen phrasings, first run before fixes | 106 of 114 (93%) |
@@ -27,6 +27,10 @@ Both conversation runs: 8% random 500s, 15% of writes applied but the response l
 3. The customer chat crashed in new Chrome versions after the first message (an effect returned a Promise). Fixed.
 4. One random 500 broke "Try a conversation". Fixed with the standard retry.
 5. The real TMS answers a prepaid switch with `payment_mode=PREPAID_PENDING` and a `payment_link`. We looked for exactly `prepaid`, so a successful write was shown as unverified. Fixed: the link, or any mode starting with `prepaid`, is the proof.
+6. All sandbox-made customers share one phone, so STOP in one test chat would have silenced every later test chat. Fixed: test chats are now per AWB, live customers stay per phone.
+7. After an address change the shipment page showed the new pincode with the old street (the TMS itself was correct). Fixed.
+8. The first timeline row showed the import time instead of the courier's failure time. Fixed.
+9. On a phone the inbox was cut off on the right. Fixed.
 
 ## Acceptance checklist
 | Check | Evidence |
@@ -39,8 +43,8 @@ Both conversation runs: 8% random 500s, 15% of writes applied but the response l
 | One reminder maximum | integration + CHECK constraint |
 | Takeover silences the AI; roles; brand rules | integration: console |
 | Real sandbox contract | `npm run tms:probe`: 14 of 14 |
-| **Live deployment** | **Not yet done: `npm run tms:probe -- --app <url>`** |
-| Docker images | Written, not built here (no Docker available) |
+| **Live deployment** | Vercel and Render, checked by hand in the browser on 26 Dec 2026: sync, chats in four languages, all five write-backs verified, takeover. Evaluation endpoints on the live link: run `npm run tms:probe -- --app <url>` |
+| Docker images | API image built and running on Render. Web image not built (the web app runs on Vercel) |
 
 ## Commands
 ```bash

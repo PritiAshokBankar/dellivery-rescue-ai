@@ -2,7 +2,7 @@
 
 Rescues failed cash-on-delivery parcels. When a delivery attempt fails, the agent chats with the customer in Hindi, Hinglish, Tamil or English, agrees a fix, writes it to the transport management system (TMS) exactly once, and passes the hard cases to the operations desk.
 
-**Live link:** _add after deployment_ · **Docs:** [Architecture](ARCHITECTURE.md) · [Discovery](docs/discovery.md) · [Data analysis](docs/data-analysis.md) · [API](docs/api-documentation.md) · [Database](docs/database-schema.md) · [Security](docs/security.md) · [Testing](docs/testing.md) · [Deployment](docs/deployment.md)
+**Live link:** https://dellivery-rescue-ai-rho.vercel.app · **Docs:** [Architecture](ARCHITECTURE.md) · [Discovery](docs/discovery.md) · [Data analysis](docs/data-analysis.md) · [API](docs/api-documentation.md) · [Database](docs/database-schema.md) · [Security](docs/security.md) · [Testing](docs/testing.md) · [Deployment](docs/deployment.md)
 
 ## Test logins
 | Email | Role |

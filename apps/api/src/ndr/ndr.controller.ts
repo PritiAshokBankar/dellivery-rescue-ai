@@ -52,7 +52,7 @@ export class NdrController {
       shipment: { awb: s.awb, brand: s.brand.name, tmsStatus: s.tmsStatus, paymentMode: s.paymentMode, codAmount: s.codAmount, items: s.items, customer: s.customerName, phone: s.phoneMasked, address: maskAddress(a.line1), city: s.city, pincode: s.pincode, language: s.preferredLanguage },
       conversations: s.conversations.map((c) => ({ id: c.id, status: c.status, outcome: c.outcome, source: c.source, createdAt: c.createdAt })),
       actions: s.actions.map((x) => ({ id: x.id, type: x.type, status: x.status, verified: x.verified, recovered: x.recovered, attempts: x.attempts, error: x.error, at: x.createdAt, detail: x.type === 'address' ? { pincode: (x.payload as any).pincode } : x.payload })),
-      timeline: s.timeline.map((t) => ({ id: String(t.id), type: t.type, actor: t.actor, detail: t.detail, at: t.createdAt })),
+      timeline: s.timeline.map((t) => ({ id: String(t.id), type: t.type, actor: t.actor, detail: t.detail, at: (t.type === 'NDR_CREATED' && n.attemptedAt) || t.createdAt })),
     };
   }
   @Post(':id/start') @HttpCode(200) async start(@Param('id', ParseUUIDPipe) id: string) {

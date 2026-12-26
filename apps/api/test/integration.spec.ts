@@ -182,6 +182,17 @@ describe('operations console', () => {
     await c.chat('I want to pay online'); expect((await db.conversation.findUnique({ where: { id: c.id } }))!.status).toBe('NEEDS_HUMAN');
     expect((await db.brand.findUnique({ where: { id: n.brandId } }))!.allowedActions).toContain('opt_out');
   });
+  test('STOP in one test chat does not silence the next one; a new address reaches the shipment page', async () => {
+    await db.brand.updateMany({ data: { allowedActions: ['reattempt', 'address', 'prepaid', 'rto', 'opt_out'] } });
+    const a = await login('admin'), make = async () => (await a.post('/api/ndr/test').send({ reason_code: 'ADDRESS_ISSUE', language: 'en', customer_name: 'Same Phone' }).expect(200)).body;
+    const say = (t: string, text: string) => request(x.http).post(`/api/chat/${t}/messages`).send({ text });
+    const one = await make(); await say(one.chatToken, 'STOP');
+    const two = await make(); await say(two.chatToken, 'Flat 302, Shanti Apartments, Sector 21, landmark SBI ATM, 400021'); await say(two.chatToken, 'Yes, correct');
+    const phones = await db.shipment.findMany({ where: { awb: { in: [one.awb, two.awb] } }, select: { phoneHash: true } }); expect(new Set(phones.map((p) => p.phoneHash)).size).toBe(1);
+    const n = await db.ndrEvent.findFirstOrThrow({ where: { shipment: { awb: two.awb } } }), page = (await a.get(`/api/ndr/${n.id}`).expect(200)).body;
+    expect(page.actions[0]).toMatchObject({ type: 'address', status: 'SUCCEEDED', verified: true }); expect(page.shipment.address).toMatch(/^Fl.*Sector 21$/); expect(page.shipment.pincode).toBe('400021');
+    expect(page.timeline.find((e: any) => e.type === 'NDR_CREATED').at).toBe(page.attemptedAt);
+  });
   test('sandbox test NDR, dashboard, analytics, filters and timeline', async () => {
     const a = await login('admin'), t = (await a.post('/api/ndr/test').send({ reason_code: 'ADDRESS_ISSUE', language: 'ta', customer_name: 'Test Person' }).expect(200)).body;
     await request(x.http).get(`/api/chat/${t.chatToken}`).expect(200);

@@ -13,4 +13,4 @@
 | Bonus: pincode check | Done |
 | Bonus: Tamil and Hindi script | Done |
 | Bonus: voice call | Not built |
-| Public GitHub repository, live link | **Pending: needs the owner's accounts** (`docs/deployment.md`) |
+| Public GitHub repository, live link | Done: https://github.com/PritiAshokBankar/dellivery-rescue-ai · https://dellivery-rescue-ai-rho.vercel.app |

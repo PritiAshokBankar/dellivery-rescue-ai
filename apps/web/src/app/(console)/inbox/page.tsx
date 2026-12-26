@@ -19,7 +19,7 @@ function Inbox() {
   const { data, error, loading, reload } = useApi(`/conversations?${qs}`, 5000);
   const set = (k: string) => (e: any) => setF({ ...f, [k]: e.target.value });
   return (
-    <Card className="grid h-[calc(100dvh-7rem)] min-h-[520px] overflow-hidden lg:h-[calc(100dvh-4rem)] lg:grid-cols-[340px_1fr]">
+    <Card className="grid h-[calc(100dvh-7rem)] min-h-[520px] grid-cols-[minmax(0,1fr)] overflow-hidden lg:h-[calc(100dvh-4rem)] lg:grid-cols-[340px_minmax(0,1fr)]">
       <section aria-label="Conversations" className={cn('min-h-0 flex-col border-r border-line lg:flex', id ? 'hidden' : 'flex')}>
         <div className="space-y-2 border-b border-line p-3">
           <div className="relative"><Search className="absolute left-2.5 top-2.5 h-4 w-4 text-ink-soft" /><Input aria-label="Search" placeholder="Search AWB or name" className="pl-8" value={q} onChange={(e) => setQ(e.target.value)} /></div>

@@ -64,5 +64,5 @@ One NestJS process (modular monolith) plus a Next.js front end. `RUN_WORKERS=fal
 - After a slot is booked, only a person can change it. This is deliberate: couriers are penalised for double runs.
 - Re-attempt success stays empty until the TMS reports a delivered status.
 - The console refreshes by polling (3 to 15 seconds), not websockets.
-- In evaluation conversations, STOP is stored per AWB, because sandbox test customers may share a phone. Live customers are suppressed by phone.
+- In test and evaluation conversations, STOP is stored per AWB, because sandbox customers share one phone. Live customers are suppressed by phone.
 - No quiet hours for outreach yet. Needed before real WhatsApp traffic.

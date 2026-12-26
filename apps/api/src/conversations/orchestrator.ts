@@ -174,8 +174,8 @@ export class Orchestrator {
   }
   private async apiKey(c: Conversation) { return c.tmsKeyEnc ? decrypt(c.tmsKeyEnc) : this.settings.requireTmsKey(); }
 
-  /** Live customers are suppressed by phone across all their parcels. Sandbox test shipments may share a phone, so eval is per AWB. */
-  private scopeKey = (s: Shipment, source: string) => (source === 'eval' ? `awb:${s.awb}` : `phone:${s.phoneHash}`);
+  /** Live customers are suppressed by phone across all their parcels. Sandbox-made shipments all share one phone, so test and eval are per AWB. */
+  private scopeKey = (s: Shipment, source: string) => (source !== 'live' ? `awb:${s.awb}` : `phone:${s.phoneHash}`);
   isOptedOut = async (s: Shipment, source: string) =>
     !!(await this.db.optOut.findFirst({ where: { tenantRef: s.tenantRef, scopeKey: { in: [...new Set([this.scopeKey(s, source), `awb:${s.awb}`])] } } }));
 

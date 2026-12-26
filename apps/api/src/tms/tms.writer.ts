@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { dateProblem } from '../common/clock';
-import { canonical, sha } from '../common/crypto';
+import { canonical, encrypt, sha } from '../common/crypto';
 import { Db, RedisService } from '../common/db';
 import { redact } from '../common/pii';
 import { config } from '../config';
@@ -97,7 +97,7 @@ export class TmsWriter {
       this.db.shipmentAction.update({ where: { id: actionId }, data: { status: 'SUCCEEDED', attempts, verified, recovered: lost, error: null } }),
       this.db.shipment.update({
         where: { id: ctx.shipmentId },
-        data: { tmsStatus: shipmentStatus(after), ...(action.type === 'prepaid' ? { paymentMode: 'PREPAID' } : {}), ...(action.type === 'address' ? { pincode: action.payload.pincode, city: action.payload.city } : {}) },
+        data: { tmsStatus: shipmentStatus(after), ...(action.type === 'prepaid' ? { paymentMode: 'PREPAID' } : {}), ...(action.type === 'address' ? { pincode: action.payload.pincode, city: action.payload.city, addressEnc: encrypt(JSON.stringify(action.payload)) } : {}) },
       }),
       this.db.timelineEvent.create({
         data: {

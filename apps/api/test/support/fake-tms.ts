@@ -72,7 +72,7 @@ export class FakeTms {
       return [200, { [this.shape === 'flat' ? 'events' : 'data']: part, next_page: page * per < rows.length ? page + 1 : null }];
     }
     if (method === 'GET' && p[1] === 'pincodes') { const ok = /^[1-9]\d{5}$/.test(p[2]) && !this.unserviceable.has(p[2]); return [200, this.wrap('pincode_info', { pincode: p[2], serviceable: ok })]; }
-    if (method === 'POST' && p[1] === 'sandbox' && p[2] === 'ndr') { const awb = this.addNdr(key, { reason: body.reason_code, lang: body.language, name: body.customer_name }); return [201, this.wrap('ndr', this.of(key, awb).ndr)]; }
+    if (method === 'POST' && p[1] === 'sandbox' && p[2] === 'ndr') { const awb = this.addNdr(key, { reason: body.reason_code, lang: body.language, name: body.customer_name, phone: '9000001521' }); return [201, this.wrap('ndr', this.of(key, awb).ndr)]; }
     if (method === 'POST' && p[1] === 'webhooks') return [201, { ok: true }];
     const sh = p[1] === 'shipments' && m.get(p[2]);
     if (!sh) return [404, { error: 'not found' }];
