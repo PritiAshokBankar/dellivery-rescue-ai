@@ -4,4 +4,4 @@
 .git
 .env
 **/.env
-apps/web
+data

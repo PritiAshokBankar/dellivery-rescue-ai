@@ -17,7 +17,8 @@ async function open(o: Parameters<typeof x.tms.addNdr>[1]) {
   return { key, awb, id: r.body.conversation_id as string, first: r.body.messages, say, ship: () => x.tms.of(key, awb), raw: r.body };
 }
 const posts = (p: RegExp) => x.tms.requests.filter((r) => r.method === 'POST' && p.test(r.path));
-const login = async (who: string) => { const a = request.agent(x.http); await a.post('/api/auth/login').send({ email: `${who}@rescue.demo`, password: PASSWORD }).expect(200); return a; };
+const agents: Record<string, ReturnType<typeof request.agent>> = {};
+const login = async (who: string) => { if (agents[who]) return agents[who]; const a = agents[who] = request.agent(x.http); await a.post('/api/auth/login').send({ email: `${who}@rescue.demo`, password: PASSWORD }).expect(200); return a; };
 
 describe('evaluation contract', () => {
   test('exact response shapes', async () => {
@@ -145,6 +146,11 @@ describe('operations console', () => {
     const a = await login('agent'); await a.get('/api/settings').expect(403); await a.post('/api/ndr/sync').expect(403);
     await (await login('supervisor')).put('/api/settings/tms-key').send({ apiKey: 'whatever' }).expect(403);
     await a.post('/api/ndr/sync').set('Origin', 'https://evil.example').expect(403);
+  });
+  test('password guessing is limited per account, without locking out others', async () => {
+    const tryIt = (email: string) => request(x.http).post('/api/auth/login').send({ email, password: 'nope-nope' });
+    for (let i = 0; i < 10; i++) await tryIt('victim@rescue.demo').expect(401);
+    await tryIt('victim@rescue.demo').expect(429); await tryIt('someone-else@rescue.demo').expect(401);
   });
   test('takeover silences the AI until release; STOP still works', async () => {
     const c = await live('DLVSAMPLE100010');

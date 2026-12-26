@@ -1,7 +1,8 @@
 import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes } from 'crypto';
 import { config } from '../config';
 
-const key = () => Buffer.from(config().ENCRYPTION_KEY, 'hex');
+/** 64 hex characters are used as they are; any other long random string (such as Render's generated base64) is hashed to 32 bytes. */
+const key = () => { const k = config().ENCRYPTION_KEY; return /^[0-9a-f]{64}$/i.test(k) ? Buffer.from(k, 'hex') : createHash('sha256').update(k).digest(); };
 /** AES-256-GCM. Used for TMS keys and customer addresses at rest. */
 export function encrypt(plain: string): string {
   const iv = randomBytes(12);

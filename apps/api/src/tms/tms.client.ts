@@ -1,4 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
+import { randomUUID } from 'crypto';
 import { tenantRefOf } from '../common/crypto';
 import { Db } from '../common/db';
 import { redact } from '../common/pii';
@@ -89,6 +90,20 @@ export class TmsClient {
       last = await this.once(apiKey, 'GET', path, { priority, attempt, deadline });
       if (last.status && last.status < 400) return last.body;
       if (last.status === 429) continue; // the limiter now holds us for Retry-After
+      if (last.status && last.status < 500) break;
+      await sleep(backoff(attempt));
+    }
+    throw new TmsError(last.status ?? 0, last.error ?? `TMS answered ${last.status}`, last.body);
+  }
+
+  /** For helper calls that change no shipment (test NDR, webhook registration). Shipment writes go through TmsWriter only. */
+  async post<T = any>(apiKey: string, path: string, body: object): Promise<T> {
+    const c = config(), deadline = Date.now() + 60_000, idempotencyKey = 'dr-' + randomUUID();
+    let last: Attempt = {};
+    for (let attempt = 1; attempt <= c.TMS_MAX_ATTEMPTS && Date.now() < deadline; attempt++) {
+      last = await this.once(apiKey, 'POST', path, { body, idempotencyKey, attempt, deadline });
+      if (last.status && last.status < 300) return last.body;
+      if (last.status === 429) continue;
       if (last.status && last.status < 500) break;
       await sleep(backoff(attempt));
     }

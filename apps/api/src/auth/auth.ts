@@ -39,8 +39,8 @@ export class AuthGuard implements CanActivate {
     return true;
   }
 }
-export const hashPassword = (p: string) => hash(p, 11);
-const DUMMY = '$2b$11$C6UzMDM.H6dfI/f/IKcEeO1hB9Xo0ZHu3YHpvV3b8k0sQ1kDkY0Fe';
+export const hashPassword = (p: string) => hash(p, 10);
+const DUMMY = '$2b$10$C6UzMDM.H6dfI/f/IKcEeO1hB9Xo0ZHu3YHpvV3b8k0sQ1kDkY0Fe';
 
 @Controller('api/auth')
 export class AuthController {

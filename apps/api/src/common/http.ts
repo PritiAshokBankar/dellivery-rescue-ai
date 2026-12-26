@@ -1,4 +1,5 @@
-import { ArgumentsHost, BadRequestException, Catch, ExceptionFilter, HttpException, Logger } from '@nestjs/common';
+import { ArgumentsHost, BadRequestException, Catch, ExceptionFilter, HttpException, Injectable, Logger } from '@nestjs/common';
+import { ThrottlerGuard } from '@nestjs/throttler';
 import type { Response } from 'express';
 import { ZodType, ZodTypeDef } from 'zod';
 import { TmsError } from '../tms/tms.client';
@@ -24,5 +25,18 @@ export class Errors implements ExceptionFilter {
     }
     this.log.error(redact(String(e?.stack ?? e)));
     res.status(500).json({ error: { message: 'Something went wrong on our side' } });
+  }
+}
+
+/**
+ * Behind a proxy such as Vercel every visitor can share one address, so an IP limit would lock out the whole desk.
+ * Sign-in is limited per account and chat per conversation link; everything else falls back to the address.
+ */
+@Injectable()
+export class RateGuard extends ThrottlerGuard {
+  protected async getTracker(req: Record<string, any>): Promise<string> {
+    if (req.path === '/api/auth/login') return `login:${String(req.body?.email ?? req.ip).toLowerCase().slice(0, 200)}`;
+    if (req.params?.token) return `chat:${req.params.token}`;
+    return req.ip;
   }
 }

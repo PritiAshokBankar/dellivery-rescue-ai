@@ -2,7 +2,7 @@ import { Body, Controller, Get, HttpCode, NotFoundException, Param, ParseUUIDPip
 import { Prisma } from '@prisma/client';
 import { timingSafeEqual } from 'crypto';
 import { z } from 'zod';
-import { Me, MinRole, Public, SessionUser } from '../auth/auth';
+import { MinRole, Public } from '../auth/auth';
 import { decrypt } from '../common/crypto';
 import { Db } from '../common/db';
 import { parse } from '../common/http';
@@ -11,7 +11,7 @@ import { config } from '../config';
 import { SettingsService } from '../console/settings.service';
 import { Orchestrator } from '../conversations/orchestrator';
 import { JobsService } from '../jobs/jobs.service';
-import { listOf, TmsClient, TmsError } from '../tms/tms.client';
+import { listOf, TmsClient } from '../tms/tms.client';
 import { IngestService } from './ingest.service';
 
 const REASONS = ['CUSTOMER_NOT_REACHABLE', 'ADDRESS_ISSUE', 'FUTURE_DELIVERY_REQUESTED', 'CUSTOMER_REFUSED', 'COD_NOT_READY'] as const;
@@ -63,11 +63,10 @@ export class NdrController {
   @MinRole('SUPERVISOR') @Post('sync') @HttpCode(202) async sync() { await this.settings.requireTmsKey(); await this.jobs.syncNow(); return { queued: true }; }
 
   /** Creates a real NDR in the TMS sandbox and opens the chat. Marked "test" everywhere and kept out of live metrics. */
-  @Post('test') @HttpCode(200) async test(@Body() body: unknown, @Me() me: SessionUser) {
+  @Post('test') @HttpCode(200) async test(@Body() body: unknown) {
     const b = parse(z.object({ reason_code: z.enum(REASONS), language: z.enum(['en', 'hi', 'ta']), customer_name: z.string().trim().min(2).max(60) }), body);
     const key = await this.settings.requireTmsKey();
-    const r = await this.tms.once(key, 'POST', '/v1/sandbox/ndr', { body: b, deadline: Date.now() + 40_000, idempotencyKey: `test-${me.id}-${Date.now()}` });
-    if (!r.status || r.status >= 300) throw r.status ? new TmsError(r.status, 'sandbox refused', r.body) : new ServiceUnavailableException('The TMS is not responding. Please try again.');
+    const r = { body: await this.tms.post(key, '/v1/sandbox/ndr', b) };
     const awb = r.body?.awb ?? (Object.values(r.body ?? {}).find((v: any) => v?.awb) as any)?.awb ?? listOf(r.body)[0]?.awb;
     const ndr = awb && (await this.ingest.importAwb(awb, key, 'test'));
     if (!ndr) throw new ServiceUnavailableException('The sandbox created the NDR but it is not readable yet. Use Sync in a minute.');

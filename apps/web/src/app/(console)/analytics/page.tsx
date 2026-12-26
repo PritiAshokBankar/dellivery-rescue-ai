@@ -1,0 +1,27 @@
+'use client';
+import { useState } from 'react';
+import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { Bars } from '@/components/bars';
+import { Badge, Card, CardHead, Empty, Failed, PageHead, Skeleton, SourceTabs } from '@/components/ui';
+import { useApi } from '@/lib/api';
+import { ACTION, day, inr, LANG, mins, num, pct, REASON, when } from '@/lib/format';
+
+const Table = ({ head, rows }: { head: string[]; rows: React.ReactNode[][] }) => <div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead className="border-b border-line text-[13px] text-ink-soft"><tr>{head.map((h, i) => <th key={h} className={`px-5 py-2.5 font-medium ${i ? 'text-right' : ''}`}>{h}</th>)}</tr></thead><tbody className="divide-y divide-line">{rows.map((r, i) => <tr key={i}>{r.map((c, j) => <td key={j} className={`px-5 py-2 ${j ? 'text-right' : 'whitespace-nowrap'}`}>{c}</td>)}</tr>)}</tbody></table></div>;
+export default function Analytics() {
+  const [source, setSource] = useState('live'), { data: d, error, reload } = useApi(`/analytics?source=${source}`), { data: k } = useApi(`/dashboard?source=${source}`);
+  const rate = (a: number, b: number) => (b ? pct(a / b) : '–');
+  return (<>
+    <PageHead title="Analytics"><SourceTabs value={source} onChange={setSource} /></PageHead>
+    {error && <Failed message={error} retry={reload} />}{!d ? !error && <Skeleton className="h-96" /> : <div className="grid items-start gap-5 [&>*]:min-w-0 xl:grid-cols-2">
+      <Card><CardHead title="Why deliveries fail" note="NDRs by reason" />{d.reasons.length ? <Bars rows={d.reasons.map((r: any) => ({ name: REASON[r.name] ?? r.name, value: r.ndr }))} /> : <Empty title="No data yet" />}</Card>
+      <Card><CardHead title="Customer language" note="Language used in chat, or the TMS preference before the first reply" />{d.languages.length ? <Bars rows={d.languages.map((r: any) => ({ name: LANG[r.name] ?? r.name, value: r.ndr }))} /> : <Empty title="No data yet" />}</Card>
+      <Card><CardHead title="Recovery by reason" /><Table head={['Reason', 'NDRs', 'Contacted', 'Rescued', 'Rescue rate']} rows={d.reasons.map((r: any) => [REASON[r.name] ?? r.name, num(r.ndr), num(r.contacted), num(r.rescued), rate(r.rescued, r.contacted)])} /></Card>
+      <Card><CardHead title="Recovery by brand" /><Table head={['Brand', 'NDRs', 'Contacted', 'Rescued', 'Returns', 'Rescue rate']} rows={d.brands.map((r: any) => [r.name, num(r.ndr), num(r.contacted), num(r.rescued), num(r.rto), rate(r.rescued, r.contacted)])} /></Card>
+      <Card className="xl:col-span-2"><CardHead title="Rescued and returned by day" note="Resolved conversations, IST" />{d.daily.length ? <div className="h-64 px-3 py-4"><ResponsiveContainer><BarChart data={d.daily.map((r: any) => ({ ...r, day: day(r.day) }))} barGap={2} margin={{ left: -10, right: 12 }}><CartesianGrid vertical={false} stroke="#e1e7ef" /><XAxis dataKey="day" tickLine={false} axisLine={{ stroke: '#e1e7ef' }} tick={{ fontSize: 12, fill: '#53637c' }} /><YAxis allowDecimals={false} tickLine={false} axisLine={false} tick={{ fontSize: 12, fill: '#53637c' }} /><Tooltip cursor={{ fill: '#f5f7fa' }} /><Legend wrapperStyle={{ fontSize: 13 }} formatter={(v) => <span style={{ color: '#53637c' }}>{v}</span>} /><Bar dataKey="rescued" name="Rescued" fill="#257de0" maxBarSize={24} radius={[4, 4, 0, 0]} /><Bar dataKey="rto" name="Returned" fill="#f47230" maxBarSize={24} radius={[4, 4, 0, 0]} /></BarChart></ResponsiveContainer></div> : <Empty title="No resolved conversations yet" />}</Card>
+      <Card><CardHead title="TMS write-back" note="Recovered means the TMS lost its response and we confirmed the result" />{d.actions.length ? <Table head={['Action', 'Result', 'Count', 'Verified', 'Recovered']} rows={d.actions.map((a: any) => [ACTION[a.type], { SUCCEEDED: 'Saved', REJECTED: 'Rejected', UNCERTAIN: 'Unconfirmed', PENDING: 'In progress' }[a.status as string], num(a.count), num(a.verified), num(a.recovered)])} /> : <Empty title="Nothing written yet" />}</Card>
+      <Card><CardHead title="Agent performance" />{d.agents.length ? <Table head={['Agent', 'Chats handled', 'Rescued', 'Average handling']} rows={d.agents.map((a: any) => [a.name, num(a.handled), num(a.rescued), mins(a.avgMin)])} /> : <Empty title="No takeovers yet" />}</Card>
+      <Card><CardHead title="Cost and savings" note="Savings are an estimate: rescued shipments × freight per return" />{k && <Table head={['Item', 'Amount']} rows={[['AI calls', `${inr(k.cost.llmInr, 2)} (${num(k.cost.llmCalls)} calls)`], ['Channel fees', `${inr(k.cost.channelInr, 2)} (${inr(k.cost.channelRateInr, 2)} each)`], ['Cost per rescued shipment', inr(k.cost.perRescueInr, 2)], ['Estimated freight saved', inr(k.estimatedSavingInr)]]} />}</Card>
+      <Card><CardHead title="AI accuracy" note="Recorded evaluation runs, not live traffic" />{d.evaluations.length ? <ul className="divide-y divide-line text-sm">{d.evaluations.map((e: any) => <li key={e.id} className="px-5 py-3"><p className="flex items-center justify-between gap-2"><span className="font-medium">{e.dataset}</span><Badge tone="blue">{e.summary.passed} of {e.summary.total}</Badge></p><p className="mt-1 text-[13px] text-ink-soft">{e.summary.mode}, {e.summary.tms}. Safety violations {e.summary.safetyViolations}, duplicate writes {e.summary.duplicateWrites}. Recorded {when(e.createdAt)}.</p></li>)}</ul> : <Empty title="No evaluation recorded" />}</Card>
+    </div>}
+  </>);
+}

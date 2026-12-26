@@ -9,7 +9,7 @@ const Env = z.object({
   DATABASE_URL: z.string().min(1),
   REDIS_URL: z.string().default('redis://localhost:6379'),
   JWT_SECRET: z.string().min(24, 'JWT_SECRET must be at least 24 characters'),
-  ENCRYPTION_KEY: z.string().regex(/^[0-9a-f]{64}$/i, 'ENCRYPTION_KEY must be 64 hex chars (openssl rand -hex 32)'),
+  ENCRYPTION_KEY: z.string().min(32, 'ENCRYPTION_KEY must be at least 32 characters (openssl rand -hex 32)'),
   WEB_ORIGIN: z.string().default('http://localhost:3000'),
   PUBLIC_API_URL: z.string().optional(),
   WEBHOOK_SECRET: z.string().optional(),

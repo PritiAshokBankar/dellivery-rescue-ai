@@ -1,0 +1,33 @@
+# Render Blueprint: API + workers (one process), Postgres and Redis. The web app goes to Vercel.
+services:
+  - type: web
+    name: dellivery-rescue-api
+    runtime: docker
+    dockerfilePath: ./apps/api/Dockerfile
+    dockerContext: .
+    region: singapore
+    plan: free # sleeps after 15 idle minutes, which also stops polling and reminders. Use a paid plan while being judged.
+    healthCheckPath: /api/health
+    envVars:
+      - { key: PORT, value: 4000 }
+      - { key: DATABASE_URL, fromDatabase: { name: dellivery-rescue-db, property: connectionString } }
+      - { key: REDIS_URL, fromService: { type: keyvalue, name: dellivery-rescue-redis, property: connectionString } }
+      - { key: JWT_SECRET, generateValue: true }
+      - { key: ENCRYPTION_KEY, generateValue: true }
+      - { key: WEBHOOK_SECRET, sync: false } # openssl rand -hex 16 (used in a URL, so no base64)
+      - { key: SEED_PASSWORD, sync: false }
+      - { key: TMS_API_KEY, sync: false }
+      - { key: WEB_ORIGIN, sync: false } # https://your-app.vercel.app
+      - { key: PUBLIC_API_URL, sync: false } # https://dellivery-rescue-api.onrender.com
+      - { key: EVAL_ENABLED, value: "true" }
+      - { key: RUN_WORKERS, value: "true" }
+  - type: keyvalue
+    name: dellivery-rescue-redis
+    region: singapore
+    plan: free
+    maxmemoryPolicy: noeviction # required by BullMQ
+    ipAllowList: []
+databases:
+  - name: dellivery-rescue-db
+    region: singapore
+    plan: free

@@ -29,7 +29,7 @@ export class ConsoleController {
     const [[ndr], [conv], [re], [cost], tunables, recent] = await Promise.all([
       this.db.$queryRaw<any[]>`select count(*) total, count(*) filter (where status='open') open, count(*) filter (where status='closed') closed from ndr_events n where ${ns}`,
       this.db.$queryRaw<any[]>`select count(*) filter (where contacted_at is not null) contacted, count(*) filter (where first_reply_at is not null) replied,
-          count(*) filter (where outcome in ${RESCUE}) rescued, count(*) filter (where resolved_at is not null) resolved, count(*) filter (where status='NEEDS_HUMAN') pending_human, count(*) filter (where status='HUMAN') with_human,
+          count(*) filter (where outcome in ${RESCUE}) rescued, count(*) filter (where resolved_at is not null and contacted_at is not null) resolved, count(*) filter (where status='NEEDS_HUMAN') pending_human, count(*) filter (where status='HUMAN') with_human,
           count(*) filter (where outcome='rto') rto, count(*) filter (where outcome='opt_out') opted_out,
           percentile_cont(0.5) within group (order by extract(epoch from resolved_at - contacted_at)/60) filter (where resolved_at is not null and contacted_at is not null) median_min,
           avg(extract(epoch from resolved_at - contacted_at)/60) filter (where resolved_at is not null and contacted_at is not null) avg_min
@@ -87,8 +87,7 @@ export class ConsoleController {
   @MinRole('ADMIN') @Post('settings/webhook') @HttpCode(200) async webhook(@Me() me: SessionUser) {
     const c = config();
     if (!c.PUBLIC_API_URL || !c.WEBHOOK_SECRET) throw new BadRequestException('Set PUBLIC_API_URL and WEBHOOK_SECRET first');
-    const r = await this.tms.once(await this.settings.requireTmsKey(), 'POST', '/v1/webhooks', { body: { url: `${c.PUBLIC_API_URL.replace(/\/$/, '')}/api/webhooks/tms/${c.WEBHOOK_SECRET}` }, deadline: Date.now() + 30_000 });
-    if (!r.status || r.status >= 300) throw new BadRequestException('The TMS did not accept the webhook. Try again.');
+    await this.tms.post(await this.settings.requireTmsKey(), '/v1/webhooks', { url: `${c.PUBLIC_API_URL.replace(/\/$/, '')}/api/webhooks/tms/${c.WEBHOOK_SECRET}` });
     await this.settings.set('webhook', { registeredAt: new Date().toISOString() }); await this.db.audit(me.id, 'WEBHOOK_REGISTERED'); return { ok: true };
   }
   @MinRole('ADMIN') @Put('brands/:id') async brand(@Param('id', ParseUUIDPipe) id: string, @Body() body: unknown, @Me() me: SessionUser) {

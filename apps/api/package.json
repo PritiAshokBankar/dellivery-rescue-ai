@@ -13,7 +13,8 @@
     "db:seed": "ts-node -T -r dotenv/config scripts/seed.ts",
     "tms:probe": "ts-node -T -r dotenv/config scripts/tms-probe.ts",
     "eval": "ts-node -T scripts/run-eval.ts",
-    "test": "jest --runInBand"
+    "test": "jest --runInBand",
+    "tms:fake": "ts-node -T test/support/run-fake-tms.ts"
   },
   "dependencies": {
     "@nestjs/common": "^11.2.15",
@@ -30,7 +31,6 @@
     "ioredis": "^5.11.1",
     "jsonwebtoken": "^9.0.3",
     "pg": "^8.23.1",
-    "prisma": "^6.19.3",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.2",
     "zod": "^3.25.76"
@@ -61,6 +61,7 @@
     "ts-jest": "^29.4.16",
     "ts-node": "^10.9.2",
     "ts-node-dev": "^2.0.0",
-    "typescript": "^5.9.3"
+    "typescript": "^5.9.3",
+    "prisma": "^6.19.3"
   }
 }

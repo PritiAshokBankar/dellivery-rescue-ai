@@ -28,7 +28,7 @@ export class IngestService {
     const ndr = await this.db.ndrEvent.upsert({
       where: { tenantRef_ndrId: { tenantRef, ndrId: e.ndr_id } },
       create: { tenantRef, ndrId: e.ndr_id, shipmentId: shipment.id, reasonCode: e.reason_code, courierRemark: e.courier_remark ?? '', attemptNo: e.attempt_no ?? 1, attemptedAt: new Date(e.attempted_at ?? Date.now()), status, source },
-      update: { status, ...(source === 'live' && known?.source === 'eval' ? { source } : {}) },
+      update: { status, ...((source === 'live' && known?.source === 'eval') || source === 'test' ? { source } : {}) },
     });
     if (!known) {
       await this.db.timelineEvent.createMany({ data: [

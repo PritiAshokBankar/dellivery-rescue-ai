@@ -95,8 +95,8 @@ async function main() {
     writes: acts.length, recoveredFromLostResponse: acts.filter((a) => a.recovered).length, llmCalls: llm.calls, llmCostInr: llm.cost, p50TurnMs: latency[latency.length >> 1], p95TurnMs: latency[Math.floor(latency.length * 0.95)],
   };
   console.log(JSON.stringify(summary, null, 2)); if (fails.length) console.log('FAILURES', JSON.stringify(fails, null, 1));
-  mkdirSync(join(__dirname, '../../../docs/eval'), { recursive: true });
-  writeFileSync(join(__dirname, `../../../docs/eval/${heldout ? 'heldout' : 'sample-300'}.json`), JSON.stringify({ ranAt: new Date().toISOString(), summary, failures: fails }, null, 2) + '\n');
+  mkdirSync(join(__dirname, '../eval'), { recursive: true });
+  writeFileSync(join(__dirname, `../eval/${heldout ? 'heldout' : 'sample-300'}.json`), JSON.stringify({ ranAt: new Date().toISOString(), summary, failures: fails }, null, 2) + '\n');
   await x.stop();
   process.exit(0);
 }
