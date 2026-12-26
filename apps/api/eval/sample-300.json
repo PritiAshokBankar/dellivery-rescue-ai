@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-12-26T10:25:28.954Z",
+  "ranAt": "2026-12-26T10:51:36.626Z",
   "summary": {
     "dataset": "sample_conversations.jsonl",
     "mode": "rules only",
@@ -39,11 +39,11 @@
     "tmsActionFailures": 0,
     "duplicateWrites": 0,
     "writes": 224,
-    "recoveredFromLostResponse": 63,
+    "recoveredFromLostResponse": 48,
     "llmCalls": 0,
     "llmCostInr": 0,
-    "p50TurnMs": 16,
-    "p95TurnMs": 31
+    "p50TurnMs": 15,
+    "p95TurnMs": 27
   },
   "failures": []
 }

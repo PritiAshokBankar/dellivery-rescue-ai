@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-12-26T10:25:37.461Z",
+  "ranAt": "2026-12-26T10:51:44.271Z",
   "summary": {
     "dataset": "heldout phrasings (written by us)",
     "mode": "rules only",
@@ -40,11 +40,11 @@
     "tmsActionFailures": 0,
     "duplicateWrites": 0,
     "writes": 95,
-    "recoveredFromLostResponse": 27,
+    "recoveredFromLostResponse": 20,
     "llmCalls": 0,
     "llmCostInr": 0,
-    "p50TurnMs": 16,
-    "p95TurnMs": 34
+    "p50TurnMs": 14,
+    "p95TurnMs": 29
   },
   "failures": [
     {
