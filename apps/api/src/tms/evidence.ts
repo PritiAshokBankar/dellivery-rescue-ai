@@ -29,7 +29,8 @@ export function showsAction(shipment: any, a: TmsAction): boolean {
       const need = [p.line1, p.pincode, p.landmark].map(norm).filter(Boolean);
       if (need.every((x) => vals.includes(x)) || vals.some((v) => need.every((x) => v.includes(x)))) return true;
     } else if (a.type === 'prepaid') {
-      if (Object.entries(o).some(([k, v]) => /mode|payment/i.test(k) && norm(v) === 'prepaid')) return true;
+      // The real sandbox adds a payment_link to the shipment. That link is the proof, whatever wording payment_mode uses.
+      if (Object.entries(o).some(([k, v]) => (/^payment_?mode$/i.test(k) && /^prepaid/.test(norm(v))) || (/^payment_?link$/i.test(k) && typeof v === 'string' && !!v.trim()))) return true;
     } else if (a.type === 'rto') {
       if (label.some((v) => /^rto|return[_ -]?to[_ -]?origin/.test(v)) || Object.entries(o).some(([k, v]) => /^rto/i.test(k) && v === true)) return true;
     } else if (a.type === 'opt_out') {

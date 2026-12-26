@@ -61,7 +61,9 @@ async function main() {
     const w1 = await call('POST', `/v1/shipments/${awb}/${path}`, a.payload, idem), w2 = await call('POST', `/v1/shipments/${awb}/${path}`, a.payload, idem), after = await call('GET', `/v1/shipments/${awb}`);
     report.shapes[`${path}.response`] = shape(w1.body); report.shapes[`${path}.shipmentAfter`] = shape(after.body);
     check(`${path}: accepted, and the same key is safe to repeat`, w1.status < 300 && w2.status < 300, `HTTP ${w1.status} then ${w2.status}`);
-    check(`${path}: read-back sees the change, and not before it`, !showsAction(before.body, a) && showsAction(after.body, a), `status=${shipmentStatus(after.body)}`);
+    const b0 = showsAction(before.body, a), a1 = showsAction(after.body, a);
+    check(`${path}: read-back sees the change, and not before it`, !b0 && a1, `before=${b0} after=${a1} status=${shipmentStatus(after.body)}`);
+    if (path === 'payment-mode') { const see = (x: any) => { const o = x?.payment_mode !== undefined ? x : (Object.values(x ?? {}).find((v: any) => v?.payment_mode !== undefined) as any); return `payment_mode=${o?.payment_mode}, link ${o?.payment_link ? 'present' : 'absent'}`; }; console.log(`      before: ${see(before.body)} | after: ${see(after.body)}`); }
     if (path === 'reattempt') { const n = JSON.stringify(after.body).split(date).length - 1; console.log(`      date appears ${n}x in the shipment after two identical POSTs`); }
   }
   if (app) {

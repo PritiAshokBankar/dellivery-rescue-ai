@@ -28,7 +28,7 @@ To play a customer: Dashboard → **Try a conversation**.
 | Bonus | Pincode serviceability, Hindi and Tamil script | Done |
 | Bonus | Voice call | Not built |
 
-\* Tested against a local double built from the published docs. Run `npm run tms:probe` to confirm against the real sandbox. Details in [testing](docs/testing.md).
+\* The contract is checked against the real sandbox with `npm run tms:probe` (14 of 14 on 26 December 2026). Failure cases are tested against a local double. Details in [testing](docs/testing.md).
 
 ## Stack
 Next.js 15, React 19, TypeScript, Tailwind, shadcn/ui-style components on Radix, Lucide, Recharts · NestJS 11 · PostgreSQL with Prisma 6 · Redis with BullMQ · Jest, Supertest, Playwright · Docker, Render, Vercel.

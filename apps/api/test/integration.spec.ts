@@ -40,7 +40,7 @@ describe('evaluation contract', () => {
   });
 });
 
-describe.each(['flat', 'wrapped'] as const)('write-back, %s TMS responses', (shape) => {
+describe.each(['flat', 'wrapped', 'sandbox'] as const)('write-back, %s TMS responses', (shape) => {
   beforeEach(() => { x.tms.shape = shape; });
   test('re-attempt', async () => {
     const c = await open({ reason: 'CUSTOMER_NOT_REACHABLE', lang: 'hi' });
@@ -58,7 +58,7 @@ describe.each(['flat', 'wrapped'] as const)('write-back, %s TMS responses', (sha
     expect(c.ship().address).toEqual({ line1: 'Flat 302, Shanti Apartments, Sector 21', landmark: 'SBI ATM', city: 'Mumbai', pincode: '400021' });
   });
   test('prepaid, RTO and opt-out', async () => {
-    const p = await open({ reason: 'COD_NOT_READY', lang: 'ta' }); await p.say('பணம் இல்லை. ஆன்லைனில் செலுத்தலாமா?'); await p.say('ஆம், சரி'); expect(p.ship().payment_mode).toBe('prepaid');
+    const p = await open({ reason: 'COD_NOT_READY', lang: 'ta' }); await p.say('பணம் இல்லை. ஆன்லைனில் செலுத்தலாமா?'); await p.say('ஆம், சரி'); expect(p.ship().payment_mode).toBe('prepaid'); expect(await db.shipmentAction.findFirst({ where: { conversationId: p.id } })).toMatchObject({ status: 'SUCCEEDED', verified: true });
     const r = await open({ reason: 'CUSTOMER_REFUSED', lang: 'en' }); await r.say('I never ordered this. Cancel it.'); expect(r.ship().status).toBe('ndr'); await r.say('Yes, correct'); expect(r.ship().status).toBe('rto');
     const s = await open({ reason: 'CUSTOMER_NOT_REACHABLE', lang: 'en' }); expect(await s.say('STOP')).toMatch(/opted out/); expect(s.ship().opted_out).toBe(true);
     expect(await s.say('hello?')).toBe(''); expect(await s.say('STOP')).toBe('');

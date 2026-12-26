@@ -98,3 +98,10 @@ test('an unchanged street and pincode do not prove that a new landmark was saved
   expect(showsAction({ address: { line1: '108, Civil Lines', city: 'Mumbai', pincode: '400013' } }, a)).toBe(false);
   expect(showsAction({ address: a.payload }, a)).toBe(true);
 });
+
+test('a payment link proves the prepaid switch; its absence does not', () => {
+  const a = { type: 'prepaid' as const, payload: { mode: 'prepaid' } };
+  expect(showsAction({ payment_mode: 'COD', payment_link: null, timeline: [] }, a)).toBe(false);
+  expect(showsAction({ payment_mode: 'COD', timeline: [] }, a)).toBe(false);
+  expect(showsAction({ payment_mode: 'COD', payment_link: 'https://pay.example/x' }, a)).toBe(true);
+});

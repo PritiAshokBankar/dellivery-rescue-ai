@@ -2,12 +2,14 @@
 
 Measured on 26 December 2026. Commands are at the end, so every number can be repeated.
 
-> **Important:** these runs used `apps/api/test/support/fake-tms.ts`, a local test double written from the published TMS docs. The real sandbox was not reachable from the build environment. Run `npm run tms:probe` before relying on the integration, and record its result here.
+> **Real sandbox:** `npm run tms:probe` passed 14 of 14 checks on 26 December 2026: list, pagination, pincode, and all five writes with a repeated Idempotency-Key and a read-back. The first run passed 13 of 14 and exposed bug 5 below.
+>
+> The other runs used `apps/api/test/support/fake-tms.ts`, a local test double, because they need faults on demand. It can answer in the field layout recorded from the real sandbox.
 
 ## Results
 | Suite | Result |
 |---|---|
-| Unit and integration (Jest, real Postgres and Redis) | 155 of 155 |
+| Unit and integration (Jest, real Postgres and Redis) | 159 of 159 |
 | Browser (Playwright, production build) | 5 of 5 |
 | Supplied conversations through the evaluation endpoints | 300 of 300 |
 | Our own unseen phrasings, first run before fixes | 106 of 114 (93%) |
@@ -24,6 +26,7 @@ Both conversation runs: 8% random 500s, 15% of writes applied but the response l
 2. The opt-out confirmation used the previous language. Fixed.
 3. The customer chat crashed in new Chrome versions after the first message (an effect returned a Promise). Fixed.
 4. One random 500 broke "Try a conversation". Fixed with the standard retry.
+5. The real TMS answers a prepaid switch with `payment_mode=PREPAID_PENDING` and a `payment_link`. We looked for exactly `prepaid`, so a successful write was shown as unverified. Fixed: the link, or any mode starting with `prepaid`, is the proof.
 
 ## Acceptance checklist
 | Check | Evidence |
@@ -32,10 +35,10 @@ Both conversation runs: 8% random 500s, 15% of writes applied but the response l
 | Rate limit and Retry-After | rate-limit.spec |
 | 5xx retry; lost response books once; same key on retry; TMS down then reconciled | integration: unreliable TMS |
 | Dates: IST, today to +3, Sunday, past slot | agent.spec, integration |
-| Address, pincode, prepaid, RTO, STOP, in two response shapes | integration: write-back |
+| Address, pincode, prepaid, RTO, STOP, in three response shapes | integration: write-back |
 | One reminder maximum | integration + CHECK constraint |
 | Takeover silences the AI; roles; brand rules | integration: console |
-| **Real sandbox contract** | **Not yet run: `npm run tms:probe`** |
+| Real sandbox contract | `npm run tms:probe`: 14 of 14 |
 | **Live deployment** | **Not yet done: `npm run tms:probe -- --app <url>`** |
 | Docker images | Written, not built here (no Docker available) |
 

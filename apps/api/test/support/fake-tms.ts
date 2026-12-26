@@ -10,7 +10,8 @@ import { join } from 'path';
 export interface Fault { kind: 'lost_drop' | 'lost_500' | '500' | '429' | '422'; method?: string; path?: RegExp; times: number }
 export class FakeTms {
   server!: Server; url = '';
-  shape: 'flat' | 'wrapped' = 'flat';
+  /** 'sandbox' copies the field layout that tms:probe recorded from the real sandbox on 26 Dec 2026. */
+  shape: 'flat' | 'wrapped' | 'sandbox' = 'flat';
   faults: Fault[] = [];
   randomFail = 0; randomLost = 0; ratePerMin = Infinity;
   requests: { method: string; path: string; key: string; idem?: string; body?: any; at: number; status: number }[] = [];
@@ -68,14 +69,17 @@ export class FakeTms {
       const awb = u.searchParams.get('awb'); let rows = [...m.values()].map((x) => x.ndr);
       if (awb) rows = rows.filter((r) => r.awb === awb); else rows = rows.filter((r) => r.status === (u.searchParams.get('status') ?? 'open'));
       const page = +(u.searchParams.get('page') ?? 1), per = +(u.searchParams.get('per_page') ?? 50), part = rows.slice((page - 1) * per, page * per);
-      return [200, { [this.shape === 'wrapped' ? 'data' : 'events']: part, next_page: page * per < rows.length ? page + 1 : null }];
+      return [200, { [this.shape === 'flat' ? 'events' : 'data']: part, next_page: page * per < rows.length ? page + 1 : null }];
     }
     if (method === 'GET' && p[1] === 'pincodes') { const ok = /^[1-9]\d{5}$/.test(p[2]) && !this.unserviceable.has(p[2]); return [200, this.wrap('pincode_info', { pincode: p[2], serviceable: ok })]; }
     if (method === 'POST' && p[1] === 'sandbox' && p[2] === 'ndr') { const awb = this.addNdr(key, { reason: body.reason_code, lang: body.language, name: body.customer_name }); return [201, this.wrap('ndr', this.of(key, awb).ndr)]; }
     if (method === 'POST' && p[1] === 'webhooks') return [201, { ok: true }];
     const sh = p[1] === 'shipments' && m.get(p[2]);
     if (!sh) return [404, { error: 'not found' }];
-    const view = () => this.wrap('shipment', { awb: p[2], status: sh.status, payment_mode: sh.payment_mode, address: sh.address, opted_out: sh.opted_out, timeline: sh.timeline });
+    const view = () => this.shape === 'sandbox' ? {
+      awb: p[2], status: sh.status.toUpperCase(), payment_mode: sh.ndr.payment_mode, cod_amount: sh.ndr.cod_amount, address: sh.address, next_attempt: sh.reattempts.at(-1) ?? null, opted_out: sh.opted_out,
+      timeline: sh.timeline.map((t: any) => ({ at: t.at ?? '', event: t.event, detail: [t.date, t.slot].filter(Boolean).join(' ') })), ...(sh.payment_mode === 'prepaid' ? { payment_link: 'https://pay.example/test' } : {}),
+    } : this.wrap('shipment', { awb: p[2], status: sh.status, payment_mode: sh.payment_mode, address: sh.address, opted_out: sh.opted_out, timeline: sh.timeline });
     if (method === 'GET') return [200, view()];
     const ik = idem && `${key}|${idem}`;
     if (ik && this.idem.has(ik)) return [200, this.idem.get(ik)];
