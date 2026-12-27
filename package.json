@@ -18,7 +18,7 @@
     "eval": "npm run eval -w apps/api",
     "db:migrate": "npm run db:migrate -w apps/api",
     "db:seed": "npm run db:seed -w apps/api",
-    "tms:probe": "npm run tms:probe -w apps/api",
+    "tms:probe": "npm run tms:probe -w apps/api --",
     "tms:fake": "npm run tms:fake -w apps/api",
     "e2e": "npm run e2e -w apps/web"
   }

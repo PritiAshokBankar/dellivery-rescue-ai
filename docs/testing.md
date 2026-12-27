@@ -43,7 +43,7 @@ Both conversation runs: 8% random 500s, 15% of writes applied but the response l
 | One reminder maximum | integration + CHECK constraint |
 | Takeover silences the AI; roles; brand rules | integration: console |
 | Real sandbox contract | `npm run tms:probe`: 14 of 14 |
-| **Live deployment** | Vercel and Render, checked by hand in the browser on 26 Dec 2026: sync, chats in four languages, all five write-backs verified, takeover. Evaluation endpoints on the live link: run `npm run tms:probe -- --app <url>` |
+| **Live deployment** | Vercel and Render, checked by hand in the browser on 26 Dec 2026: sync, chats in four languages, all five write-backs verified, takeover. Evaluation endpoints on the live link, 27 Dec 2026: 5 of 5 with `npm run tms:probe -- --app <url>` (Hinglish re-attempt, English address, Tamil prepaid, Hindi RTO, STOP), each confirmed by reading the TMS |
 | Docker images | API image built and running on Render. Web image not built (the web app runs on Vercel) |
 
 ## Commands

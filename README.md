@@ -11,7 +11,7 @@ Rescues failed cash-on-delivery parcels. When a delivery attempt fails, the agen
 | supervisor@rescue.demo | Supervisor |
 | agent@rescue.demo | Operations agent |
 
-Password: _the SEED_PASSWORD you set on the server; write it here for the judges_
+The password is not published here, because this repository is public.
 
 To play a customer: Dashboard → **Try a conversation**.
 
@@ -28,7 +28,7 @@ To play a customer: Dashboard → **Try a conversation**.
 | Bonus | Pincode serviceability, Hindi and Tamil script | Done |
 | Bonus | Voice call | Not built |
 
-\* The contract is checked against the real sandbox with `npm run tms:probe` (14 of 14 on 26 December 2026). Failure cases are tested against a local double. Details in [testing](docs/testing.md).
+\* The contract is checked against the real sandbox with `npm run tms:probe` (14 of 14 on 26 December 2026; with `--app`, 5 of 5 through the live link on 27 December 2026). Failure cases are tested against a local double. Details in [testing](docs/testing.md).
 
 ## Stack
 Next.js 15, React 19, TypeScript, Tailwind, shadcn/ui-style components on Radix, Lucide, Recharts · NestJS 11 · PostgreSQL with Prisma 6 · Redis with BullMQ · Jest, Supertest, Playwright · Docker, Render, Vercel.
@@ -67,7 +67,7 @@ POST /api/eval/conversations/{id}/messages   {"text"}               -> {"message
 | What | Tool | Used for |
 |---|---|---|
 | Requirements, design, code, tests, documents | Claude (Anthropic) | Wrote the first version of the code, tests and docs in this repository from the project brief |
-| Master prompt | ChatGPT | _confirm or remove_ |
-| Review and changes | _your name_ | _list what you read, changed and tested yourself_ |
+| Planning and the project brief | ChatGPT | Wrote the master prompt that the build started from |
+| Setup and checks | Done by hand, with Claude's step-by-step guidance | Ran the sandbox probe and the live-link probe, created the GitHub repository, set up Render and Vercel |
 
 At run time the app uses built-in rules. An LLM is optional (`LLM_API_KEY`), sees masked text only, and only labels messages.
